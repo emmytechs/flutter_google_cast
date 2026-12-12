@@ -175,6 +175,20 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         return (namespace, map["message"] as? String)
     }
 
+    /// Reports a session that is already connected, as `didStart` would.
+    ///
+    /// Used when listening starts: a session resumed before the listeners were
+    /// added sends no event, as when the app sets up Cast at launch.
+    public func reportCurrentSession() {
+        guard let session = sessionManager.currentSession,
+              session.connectionState == .connected else { return }
+        if let castSession = session as? GCKCastSession {
+            attachMessageChannels(to: castSession)
+        }
+        onSessionChanged(session)
+        RemoteMediaClienteMethodChannel.instance.startListen()
+    }
+
     private func attachMessageChannels(to session: GCKCastSession) {
         if messageChannelSession !== session {
             if let previousSession = messageChannelSession {

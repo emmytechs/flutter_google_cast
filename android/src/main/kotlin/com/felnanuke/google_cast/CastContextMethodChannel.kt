@@ -191,6 +191,10 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
             }
             
             CastContext.getSharedInstance(appContext).sessionManager.addSessionManagerListener(sessionManagerMethodChannel)
+            // A session may already be connected, as when Flutter starts again
+            // while the app process and its Cast session stay alive. No event
+            // will come for it, so report it now.
+            sessionManagerMethodChannel.reportCurrentSession()
             result.success(true)
         } catch (e: Exception) {
             GoogleCastLogger.error(TAG, throwable = e) {

@@ -436,8 +436,16 @@ class RemoteMediaClientMethodChannel : FlutterPlugin, MethodChannel.MethodCallHa
     }
 
     fun startListen() {
-        currentRemoteMediaClient?.registerCallback(this)
-        currentRemoteMediaClient?.addProgressListener(this, 500)
+        val client = currentRemoteMediaClient ?: return
+        // registerCallback adds to a list without checking for duplicates, so
+        // remove first in case this runs twice for the same client.
+        client.unregisterCallback(this)
+        client.registerCallback(this)
+        client.addProgressListener(this, 500)
+        // The TV's status may have arrived before this callback was registered,
+        // and no update follows while nothing changes. Send what the client
+        // already has, as Google's own media controls do when a session connects.
+        if (client.mediaStatus != null) onStatusUpdated()
     }
 
     fun endListen() {

@@ -211,6 +211,21 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
         requestedMessageNamespaces.forEach(::registerMessageChannel)
     }
 
+    /**
+     * Reports a session that is already connected, as onSessionResumed would.
+     *
+     * Used when listening starts: a session that connected before the listener
+     * was added sends no event, as when Flutter starts again while the app
+     * process and its Cast session stay alive.
+     */
+    fun reportCurrentSession() {
+        val session = sessionManager?.currentCastSession ?: return
+        if (!session.isConnected) return
+        remoteMediaClientMethodChannel.startListen()
+        registerRequestedMessageChannels()
+        onSessionChanged()
+    }
+
     private fun addMessageChannel(arguments: Any?, result: MethodChannel.Result) {
         val parsed = messageArguments(arguments)
         if (parsed == null) {

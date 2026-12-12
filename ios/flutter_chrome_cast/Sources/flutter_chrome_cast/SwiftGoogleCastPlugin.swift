@@ -147,8 +147,14 @@ public class SwiftGoogleCastPlugin: NSObject, GCKLoggerDelegate, FlutterPlugin, 
             FlutterGoogleCastLogger.verbose("stopCastingOnAppTerminated set to: \(stopOnTerminated)")
         }
         
-        // Initialize the shared Cast context with parsed options
-        GCKCastContext.setSharedInstanceWith(option)
+        // Initialize the shared Cast context with parsed options, unless the app
+        // already did. Google asks apps to set it up in
+        // application(_:didFinishLaunchingWithOptions:) so a session resumes when
+        // the app restarts. GCKCastContext.h says a second setup throws; SDK
+        // 4.8.6 ignores it instead, so this only keeps to the documented rule.
+        if !GCKCastContext.isSharedInstanceInitialized() {
+            GCKCastContext.setSharedInstanceWith(option)
+        }
         
         if FlutterGoogleCastLogger.configuredLevel == nil {
             configureLegacyCastSDKLogger()
@@ -157,6 +163,10 @@ public class SwiftGoogleCastPlugin: NSObject, GCKLoggerDelegate, FlutterPlugin, 
         // Register listeners for Cast events
         discoveryManager.add(FGCDiscoveryManagerMethodChannel.instance)
         sessionManager.add(FGCSessionManagerMethodChannel.instance)
+
+        // A session may already be connected, resumed before these listeners
+        // were added. No event will come for it, so report it now.
+        FGCSessionManagerMethodChannel.instance.reportCurrentSession()
 
         // Start discovering Cast devices automatically
         // Return to Flutter immediately before starting potentially expensive operations

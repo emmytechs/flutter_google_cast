@@ -373,7 +373,16 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         FlutterGoogleCastLogger.verbose(
             "[GoogleCast] startListen() called, adding listener to remoteMediaClient: \(String(describing: currentRemoteMediaCliente))"
         )
-        currentRemoteMediaCliente?.add(self)
+        guard let client = currentRemoteMediaCliente else { return }
+        // Remove first so a second call does not add the listener twice.
+        client.remove(self)
+        client.add(self)
+        // The TV's status may have arrived before this listener was added, and
+        // no update follows while nothing changes. Send what the client already
+        // has, as Google's own media controls do when a session connects.
+        if let status = client.mediaStatus {
+            remoteMediaClient(client, didUpdate: status)
+        }
     }
     
     
